@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bingo Neo 2026 Ultimate</title>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --p: #00f2ff; --s: #ff006a; --bg: #020617; --card: rgba(15, 23, 42, 0.9); --win: #10b981; }
+        * { box-sizing: border-box; font-family: 'Rajdhani', sans-serif; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { background: var(--bg); color: #fff; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+
+        /* ANIMATSIYALAR */
+        .xp-fly { position: fixed; color: var(--p); font-weight: bold; font-family: 'Orbitron'; font-size: 22px; pointer-events: none; z-index: 10001; text-shadow: 0 0 10px var(--p); transition: all 1s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+        .lvl-up { position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: 'Orbitron'; font-size: 35px; color: gold; text-shadow: 0 0 20px gold; z-index: 11000; animation: levelUpAnim 2s ease-out forwards; }
+        @keyframes levelUpAnim { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1.5); } }
+        
+        .sticker-fly { position: fixed; z-index: 10000; font-size: 28px; font-family: 'Orbitron'; color: var(--p); text-shadow: 0 0 15px var(--p); pointer-events: none; transition: all 0.8s cubic-bezier(0.19, 1, 0.22, 1); opacity: 0; transform: translate(-50%, -50%) scale(0.5); white-space: nowrap; }
+        .radar { position: relative; }
+        .radar::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--p); border-radius: 20px; animation: radarP 1.5s infinite; }
+        @keyframes radarP { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+        .glitch { animation: gl 0.3s ease-in-out; }
+        @keyframes gl { 0% { transform: translate(-3px,3px); } 50% { transform: translate(3px,-3px); } 100% { transform: translate(0); } }
+        .hologram-in { animation: hIn 0.6s ease-out; }
+        @keyframes hIn { 0% { opacity: 0; transform: scaleY(0); filter: brightness(2); } 100% { opacity: 1; transform: scaleY(1); filter: brightness(1); } }
+
+        /* UI */
+        header { position: absolute; top: 0; width: 100%; padding: 20px; display: flex; justify-content: space-between; z-index: 100; }
+        .logo { font-family: 'Orbitron'; color: var(--p); font-size: 1.1rem; text-shadow: 0 0 10px var(--p); }
+        .acc-btn { background: rgba(0, 242, 255, 0.1); border: 1px solid var(--p); color: var(--p); padding: 8px 15px; border-radius: 20px; font-family: 'Orbitron'; font-size: 10px; cursor: pointer; transition: 0.3s; }
+        .glow { box-shadow: 0 0 20px var(--p); transform: scale(1.1); }
+
+        .card { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 40px; padding: 25px; width: 92%; max-width: 380px; text-align: center; backdrop-filter: blur(15px); }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+        .cell { aspect-ratio: 1/1; background: rgba(0,0,0,0.4); border-radius: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); }
+        .win-cell { background: var(--win) !important; border: 2px solid #fff; box-shadow: 0 0 20px var(--win); }
+
+        .btn { width: 100%; padding: 16px; border-radius: 20px; border: none; font-weight: bold; cursor: pointer; font-family: 'Orbitron'; font-size: 11px; margin-top: 10px; transition: 0.2s; }
+        .btn-p { background: var(--p); color: #000; }
+        .btn-s { background: transparent; border: 1px solid var(--s); color: var(--s); }
+        .rematch-btn { display: none; background: var(--win); color: #fff; }
+
+        .chat-panel { display: flex; justify-content: center; gap: 8px; margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .stk-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 8px 12px; font-size: 10px; font-weight: 900; font-family: 'Orbitron'; color: #fff; cursor: pointer; transition: 0.2s; }
+        .stk-btn:hover { background: rgba(0,242,255,0.1); transform: translateY(-3px); border-color: var(--p); }
+
+        .modal { position: fixed; inset: 0; background: rgba(2,6,23,0.95); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .m-cont { background: #0f172a; border: 1px solid var(--p); padding: 30px; border-radius: 35px; width: 320px; text-align: center; }
+        input { width: 100%; padding: 14px; margin-top: 10px; border-radius: 12px; border: 1px solid #1e293b; background: #020617; color: #fff; text-align: center; }
+        .hidden { display: none !important; }
+        .scroller { max-height: 140px; overflow-y: auto; margin: 10px 0; background: rgba(0,0,0,0.2); border-radius: 15px; }
+        .item { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">BINGO NEO</div>
+        <button class="acc-btn" id="acc-btn" onclick="openProfile()">KIRISH</button>
+    </header>
+
+    <div class="card">
+        <div id="lobby">
+            <div id="leaderboard" style="padding:10px; background:rgba(0,242,255,0.05); border-radius:20px; margin-bottom:10px; border:1px solid rgba(0,242,255,0.1)">
+                <h4 style="margin:0 0 5px 0; color:var(--p); font-size:11px; font-family:'Orbitron'">RANKING TOP 5</h4>
+                <div id="top-list" style="font-size:11px;"></div>
+            </div>
+            <div id="online-list" class="scroller"></div>
+            <button class="btn btn-p" onclick="startOffline()">OFFLINE 1VS1</button>
+            <button class="btn btn-s" onclick="startBot()">ROBOT VS ME</button>
+        </div>
+
+        <div id="game-ui" class="hidden">
+            <div id="turn-info" style="color:var(--p); font-family:'Orbitron'; font-size:12px; margin-bottom:10px;">NAVBT: X</div>
+            <div class="grid" id="board">
+                <div class="cell" onclick="tap(0)" id="c0"></div><div class="cell" onclick="tap(1)" id="c1"></div><div class="cell" onclick="tap(2)" id="c2"></div>
+                <div class="cell" onclick="tap(3)" id="c3"></div><div class="cell" onclick="tap(4)" id="c4"></div><div class="cell" onclick="tap(5)" id="c5"></div>
+                <div class="cell" onclick="tap(6)" id="c6"></div><div class="cell" onclick="tap(7)" id="c7"></div><div class="cell" onclick="tap(8)" id="c8"></div>
+            </div>
+            <button id="rematch-btn" class="btn rematch-btn" onclick="resetGame()">REMATCH</button>
+            
+            <div class="chat-panel">
+                <button class="stk-btn" onclick="sendSticker(this,'HELLO!')">HI</button>
+                <button class="stk-btn" onclick="sendSticker(this,'GOOD LUCK')">GL</button>
+                <button class="stk-btn" onclick="sendSticker(this,'GOOD GAME')">GG</button>
+                <button class="stk-btn" onclick="sendSticker(this,'REMATCH?')">R?</button>
+            </div>
+            
+            <button class="btn btn-s" style="font-size:9px; padding:10px; margin-top:20px" onclick="location.reload()">LOBBYGA QAYTISH</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal"><div class="m-cont" id="m-body"></div></div>
+
+<script>
+    const firebaseConfig = { apiKey: "AIzaSyCPqZHuWOX_5abNDazg0SiySsI2i20H5dE", databaseURL: "https://oandx-6cca4-default-rtdb.europe-west1.firebasedatabase.app", projectId: "oandx-6cca4" };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth(), rtdb = firebase.database();
+
+    let myData = null, board = Array(9).fill(""), turn = "X", active = false, mode = "", mySign = "X", gameID = null, lastT = 0;
+    const SVG_X = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+    const SVG_O = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--s)" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="9"/></svg>`;
+
+    const Snd = {
+        ctx: new (window.AudioContext || window.webkitAudioContext)(),
+        play(f, t, d) {
+            const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = t; o.frequency.setValueAtTime(f, this.ctx.currentTime);
+            o.connect(g); g.connect(this.ctx.destination);
+            g.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + d);
+            o.start(); o.stop(this.ctx.currentTime + d);
+        },
+        tap() { this.play(600, 'triangle', 0.1); },
+        win() { this.play(400, 'square', 0.2); setTimeout(()=>this.play(600,'square',0.2),100); setTimeout(()=>this.play(800,'square',0.4),200); },
+        loss() { this.play(300, 'sawtooth', 0.3); setTimeout(()=>this.play(200,'sawtooth',0.5),200); },
+        sticker() { this.play(1000, 'sine', 0.2); }
+    };
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            const ref = rtdb.ref('u/' + user.uid);
+            ref.on('value', s => { myData = s.val(); if(myData) document.getElementById('acc-btn').innerText = myData.name; });
+            ref.child('st').set("online");
+            ref.child('st').onDisconnect().set("offline");
+            updateLeaderboard(); listenInvites();
+        }
+        updateOnlineList();
+    });
+
+    function sendSticker(btn, emoji) {
+        if(mode !== "online") { animateSticker(emoji, window.innerWidth/2, window.innerHeight/2); return; }
+        rtdb.ref('games/'+gameID).update({ msg: { emoji, sid: auth.currentUser.uid, t: Date.now() }});
+        Snd.sticker();
+    }
+
+    function animateSticker(emoji, x, y) {
+        const el = document.createElement('div'); el.className = 'sticker-fly'; el.innerText = emoji;
+        el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.appendChild(el);
+        setTimeout(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%, -150%) scale(1.5)'; }, 50);
+        setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translate(-50%, -250%) scale(2)'; setTimeout(()=>el.remove(), 800); }, 1000);
+    }
+
+    function openProfile() {
+        if(!auth.currentUser) {
+            showModal(`<h3 id="m-t">LOG IN</h3><div id="r-f" class="hidden"><input id="u-n" placeholder="Full Name"></div><input id="u-e" placeholder="Username"><input id="u-p" type="password" placeholder="Password"><button class="btn btn-p" id="m-b" onclick="handleAuth(false)">GO ONLINE</button><p onclick="toggleAuth()" style="font-size:11px; color:var(--p); cursor:pointer; margin-top:15px">No Account? Sign Up</p>`);
+        } else {
+            const xp = myData?.xp || 0, lvl = Math.floor(xp/100)+1, prg = xp%100;
+            showModal(`<h3>LEVEL ${lvl}</h3><div style="background:rgba(255,255,255,0.05);padding:15px;border-radius:20px"><p style="margin:0">${myData.name}</p><div style="width:100%;height:8px;background:#1e293b;border-radius:10px;margin:12px 0;overflow:hidden"><div style="width:${prg}%;height:100%;background:linear-gradient(90deg,var(--p),#0088ff);transition:1s"></div></div><small>Experience: ${xp} XP</small></div><button class="btn btn-s" onclick="logoutUser()">SIGN OUT</button>`);
+        }
+    }
+
+    function toggleAuth() {
+        const t = document.getElementById('m-t'), b = document.getElementById('m-b'), r = document.getElementById('r-f');
+        if(t.innerText === "LOG IN") { t.innerText="SIGN UP"; r.classList.remove('hidden'); b.innerText="CREATE ACCOUNT"; b.setAttribute("onclick","handleAuth(true)"); }
+        else { t.innerText="LOG IN"; r.classList.add('hidden'); b.innerText="GO ONLINE"; b.setAttribute("onclick","handleAuth(false)"); }
+    }
+
+    async function handleAuth(isReg) {
+        const n = document.getElementById('u-n')?.value || "O'yinchi", e = document.getElementById('u-e').value.trim().toLowerCase() + "@bingo.com", p = document.getElementById('u-p').value;
+        try {
+            if(isReg) { const r = await auth.createUserWithEmailAndPassword(e,p); await rtdb.ref('u/'+r.user.uid).set({name:n, wins:0, xp:0, st:"online"}); }
+            else { await auth.signInWithEmailAndPassword(e,p); }
+            location.reload();
+        } catch(err) { alert(err.message); }
+    }
+
+    function animateXPReceipt(amt) {
+        const el = document.createElement('div'); el.className = 'xp-fly'; el.innerText = `+${amt} XP`;
+        el.style.left = '50%'; el.style.top = '50%'; document.body.appendChild(el);
+        const rect = document.getElementById('acc-btn').getBoundingClientRect();
+        setTimeout(() => {
+            el.style.left = (rect.left + 10) + 'px'; el.style.top = (rect.top + 10) + 'px'; el.style.opacity = '0'; el.style.transform = 'scale(0.5)';
+            document.getElementById('acc-btn').classList.add('glow');
+            setTimeout(() => { document.getElementById('acc-btn').classList.remove('glow'); el.remove(); }, 1000);
+        }, 100);
+    }
+
+    function checkLevelUp(oldXP, newXP) {
+        if(Math.floor(newXP/100) > Math.floor(oldXP/100)) {
+            const d = document.createElement('div'); d.className = 'lvl-up'; d.innerText = 'LEVEL UP!';
+            document.body.appendChild(d); Snd.play(800, 'square', 0.5); setTimeout(()=>d.remove(), 2500);
+        }
+    }
+
+    function tap(i) {
+        if(!active || board[i] !== "" || (mode === "online" && turn !== mySign)) return;
+        Snd.tap(); board[i] = turn;
+        if(mode === "online") { rtdb.ref('games/' + gameID).update({ b: board, t: turn === "X" ? "O" : "X" }); }
+        else { updateBoard(); if(!checkWin()) { turn = turn === "X" ? "O" : "X"; if(mode === "bot" && turn === "O") setTimeout(botMove, 600); } }
+    }
+
+    function checkWin() {
+        const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for(let l of lines) {
+            if(board[l[0]] && board[l[0]] === board[l[1]] && board[l[0]] === board[l[2]]) {
+                active = false; l.forEach(idx => document.getElementById('c'+idx).classList.add('win-cell'));
+                document.getElementById('rematch-btn').style.display = 'block';
+                if(turn === mySign || mode === "off") {
+                    Snd.win(); confetti({ particleCount:150, spread:70, origin:{y:0.6} });
+                    if(auth.currentUser && mode === "online" && turn === mySign) {
+                        const old = myData.xp || 0, next = old + 20;
+                        animateXPReceipt(20); checkLevelUp(old, next);
+                        rtdb.ref('u/'+auth.currentUser.uid).update({ xp:next, wins:(myData.wins||0)+1 });
+                    }
+                } else { Snd.loss(); }
+                if(mode === "online") rtdb.ref('games/'+gameID).update({active:false});
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function resetGame() {
+        board = Array(9).fill(""); active = true; turn = "X";
+        document.getElementById('rematch-btn').style.display = 'none';
+        for(let i=0; i<9; i++) { const c = document.getElementById('c'+i); c.innerHTML = ""; c.classList.remove('win-cell'); }
+        if(mode === "online") { rtdb.ref('games/'+gameID).update({ b:board, t:"X", active:true, msg:{emoji:"", sid:auth.currentUser.uid, t:Date.now()} }); }
+        else { updateBoard(); if(mode === "bot" && turn === "O") setTimeout(botMove, 600); }
+    }
+
+    function updateLeaderboard() {
+        rtdb.ref('u').orderByChild('xp').limitToLast(5).on('value', s => {
+            const list = document.getElementById('top-list'); list.innerHTML = "";
+            let p = []; s.forEach(u => p.push(u.val()));
+            p.reverse().forEach((u,i) => { 
+                const lvl = Math.floor((u.xp||0)/100)+1;
+                list.innerHTML += `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>${i+1}. ${u.name} <small style="color:var(--p)">L${lvl}</small></span><b>${u.xp||0} XP</b></div>`; 
+            });
+        });
+    }
+
+    function updateOnlineList() {
+        rtdb.ref('u').on('value', s => {
+            const l = document.getElementById('online-list'); l.innerHTML = "";
+            s.forEach(u => {
+                if(auth.currentUser && u.key !== auth.currentUser.uid && u.val().st === "online") {
+                    l.innerHTML += `<div class="item"><span>${u.val().name}</span><button class="acc-btn" onclick="sendInvite('${u.key}', this)">JANG</button></div>`;
+                }
+            });
+        });
+    }
+
+    function sendInvite(to, btn) {
+        btn.classList.add('radar'); btn.innerText = "WAITING...";
+        const gid = auth.currentUser.uid + "_" + Date.now();
+        rtdb.ref('i/'+to).set({ from:myData.name, fid:auth.currentUser.uid, gid, st:'waiting' });
+        rtdb.ref('i/'+to).on('value', s => { if(s.val()?.st === 'ok') startOnline(gid, "X"); });
+    }
+    
+    function listenInvites() {
+        rtdb.ref('i/'+auth.currentUser.uid).on('value', s => {
+            const d = s.val();
+            if(d?.st === 'waiting') {
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                Snd.play(800, 'square', 0.3);
+                showModal(`<div class="glitch"><h3 style="color:var(--s);font-family:'Orbitron'">INCOMING CHALLENGE</h3><p>${d.from} sizni jangga chorladi!</p><button class="btn btn-p" onclick="acceptInv('${d.gid}')">ACCEPT</button><button class="btn btn-s" onclick="closeModal()">DECLINE</button></div>`);
+            }
+        });
+    }
+
+    function acceptInv(gid) { rtdb.ref('i/'+auth.currentUser.uid).update({st:'ok'}); startOnline(gid, "O"); closeModal(); }
+
+    function startOnline(gid, sign) {
+        mode = "online"; mySign = sign; gameID = gid; active = true;
+        document.getElementById('lobby').classList.add('hidden');
+        const gui = document.getElementById('game-ui'); gui.classList.remove('hidden'); gui.classList.add('hologram-in');
+        const gRef = rtdb.ref('games/'+gid);
+        if(sign === "X") gRef.set({ b:Array(9).fill(""), t:"X", active:true });
+        gRef.on('value', s => {
+            const d = s.val(); if(!d) return;
+            board = d.b; turn = d.t; active = d.active;
+            if(d.msg && d.msg.sid !== auth.currentUser.uid && d.msg.t > lastT) {
+                lastT = d.msg.t; animateSticker(d.msg.emoji, window.innerWidth/2, window.innerHeight/2);
+                if(d.msg.emoji !== "") Snd.sticker();
+            }
+            updateBoard();
+        });
+    }
+
+    function updateBoard() { 
+        board.forEach((v,i) => document.getElementById('c'+i).innerHTML = v === "X" ? SVG_X : (v === "O" ? SVG_O : "")); 
+        document.getElementById('turn-info').innerText = "NAVBT: " + turn; 
+    }
+
+    function botMove() { let e = board.map((v,i) => v===""?i:null).filter(v=>v!==null); if(e.length) tap(e[Math.floor(Math.random()*e.length)]); }
+    function startOffline() { mode = "off"; active = true; document.getElementById('lobby').classList.add('hidden'); document.getElementById('game-ui').classList.remove('hidden'); updateBoard(); }
+    function startBot() { mode = "bot"; active = true; document.getElementById('lobby').classList.add('hidden'); document.getElementById('game-ui').classList.remove('hidden'); updateBoard(); }
+    function showModal(h) { document.getElementById('m-body').innerHTML = h; document.getElementById('modal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    async function logoutUser() { if(auth.currentUser) { await rtdb.ref('u/' + auth.currentUser.uid + '/st').set("offline"); auth.signOut().then(() => location.reload()); } }
+</script>
+</body>
+</html>
